@@ -37,7 +37,7 @@ flowchart LR
 **Decided**
 - This is home. You experiment here with no crowd and no pressure.
 - It's also the idle half of the game. Machines sit in the yard blowing an absurd number of bubbles.
-- It needs real things with depth behind the bubbles, because a bubble is mostly a bent picture of what's behind it.
+- It needs real things with depth behind the bubbles, because a bubble is mostly see-through with reflections on it. Keep the light bending very subtle.
 
 **Leaning**
 - Experimenting uses up juice, so there's always a reason to earn more.
@@ -51,7 +51,7 @@ flowchart LR
 - Jobs arrive on an inquiries page, which reacts to the work you take. Do a lot of birthdays and the birthdays get more varied and stranger.
 - Clients notice what you can do. The military hires you for an event, sees something interesting, and asks if you could make a bomb bubble.
 - You can turn an inquiry down. It goes to the trash, where you can still find it.
-- Each gig has its own scene, so the bubbles have something new to bend: a kid's party, a goth wedding, a parking lot.
+- Each gig has its own scene, so the bubbles have something new to reflect: a kid's party, a goth wedding, a parking lot.
 
 **Leaning**
 - A client you trashed can come back later and push harder.
@@ -133,7 +133,7 @@ flowchart LR
 ## Where things stand
 
 - The bubble shader, merging, popping, and the dip-and-blow wand all work.
-- The first backyard scene is in, with bubbles that bend and mirror it.
+- The first backyard scene is in, with bubbles that reflect it.
 - The wand and the juice dish need a redraw to match it.
 - [Bubble juice lab](https://claude.ai/artifact/MuG4SWbwFLZBVndX8kHNZw) (private link) is a playable first draft with 48 ingredients, 60 wands and about 1,300 mixtures. It was drafted with AI, so treat it as a pile to pick from. The favorites get rewritten and drawn properly.
 - Next: redraw the wand and dish, then the smallest loop worth playing, which is basic juice, a tiny shop, one gig and one machine.

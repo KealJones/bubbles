@@ -133,7 +133,7 @@ flowchart LR
 ## Where things stand
 
 - The bubble shader, merging, popping, and the dip-and-blow wand all work.
-- A first backyard scene is built but not on `main` yet.
+- The first backyard scene is in, with bubbles that bend and mirror it.
 - The wand and the juice dish need a redraw to match it.
 - [Bubble juice lab](https://claude.ai/artifact/MuG4SWbwFLZBVndX8kHNZw) (private link) is a playable first draft with 48 ingredients, 60 wands and about 1,300 mixtures. It was drafted with AI, so treat it as a pile to pick from. The favorites get rewritten and drawn properly.
 - Next: redraw the wand and dish, then the smallest loop worth playing, which is basic juice, a tiny shop, one gig and one machine.

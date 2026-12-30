@@ -28,6 +28,7 @@
 
 .score {
   color: white;
+  text-shadow: 0 1px 4px #0008;
   font-size: 1.5rem;
   font-weight: 700;
   position: absolute;
@@ -68,6 +69,7 @@
 }
 
 .bubbles { cursor: auto; touch-action: none; }
+.bubbles[data-backdrop="backyard"] { background: linear-gradient(#16153f, #44307f 25%, #a34b8d 45%, #ee7c6c 60%, #17403f 62%); }
 .bubbles[data-backdrop="grid"] {
   background-color: #334552;
   background-image: repeating-conic-gradient(#293b48 0% 25%, #83949c 0% 50%);

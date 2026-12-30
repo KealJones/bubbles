@@ -6,7 +6,7 @@ import { NumberDisplay } from '../NumberDisplay/NumberDisplay';
 import { Bubble } from './Bubble';
 import { popBubble, advanceBubbles, attachToWand, releaseFromWand, createBubble, getFilmShapes, MAX_BUBBLES, type BubbleModel } from './BubblePhysics';
 import { PopSpray } from './PopSpray';
-import { SoapFilmRenderer } from './SoapFilmRenderer';
+import { SoapFilmRenderer, type Backdrop } from './SoapFilmRenderer';
 import styles from './Bubble.module.css';
 
 type FluidWindow = Window & {
@@ -35,7 +35,7 @@ export function BubbleManager({ maxBubbles = MAX_BUBBLES }: { maxBubbles?: numbe
   const [flowSpeed, setFlowSpeed] = useState(0.25);
   const [transparency, setTransparency] = useState(0.8);
   const [lightBending, setLightBending] = useState(1);
-  const [backdrop, setBackdrop] = useState('black');
+  const [backdrop, setBackdrop] = useState<Backdrop>('backyard');
   const material = useRef({ flowSpeed, transparency, backdrop, lightBending });
   const capacity = Math.max(0, Math.min(MAX_BUBBLES, maxBubbles));
 
@@ -165,7 +165,7 @@ export function BubbleManager({ maxBubbles = MAX_BUBBLES }: { maxBubbles?: numbe
           // The loaded film and growing bubble share their model and fluid coordinates.
           wandFilmCanvas.current.style.transform = `translate3d(${ready.x - 24}px,${ready.y - 24}px,0)`;
           wandRenderer.draw(source, [{ x: 24, y: 24, rx: 17, ry: 17, phase: ready.bubble.phase,
-            wobble: .006, blend: 0, depth: 2 }], filmTime, 48, 48, material.current.transparency, 'black', 1,
+            wobble: .006, blend: 0, depth: 2 }], filmTime, 48, 48, material.current.transparency, null, 1,
             { x: ready.x - 24, y: ready.y - 24, width, height });
         } else wandRenderer.draw(source, [], filmTime, 48, 48);
       }
@@ -203,8 +203,8 @@ export function BubbleManager({ maxBubbles = MAX_BUBBLES }: { maxBubbles?: numbe
           <label htmlFor="bubble-bending">Light bending <output>{Math.round(lightBending * 100)}%</output></label>
           <input id="bubble-bending" type="range" min="0" max="3" step="0.05" value={lightBending} onChange={(e) => setLightBending(Number(e.target.value))} />
           <label htmlFor="bubble-backdrop">Background</label>
-          <select id="bubble-backdrop" value={backdrop} onChange={(e) => setBackdrop(e.target.value)}>
-            <option value="black">Black</option><option value="grid">Grid</option>
+          <select id="bubble-backdrop" value={backdrop} onChange={(e) => setBackdrop(e.target.value as Backdrop)}>
+            <option value="backyard">Backyard</option><option value="black">Black</option><option value="grid">Grid</option>
           </select>
           <p>Pick up the wand, dip it in the juice, then hold to blow. Release or sweep quickly to let it float. Different depths drift past each other.</p>
         </div>

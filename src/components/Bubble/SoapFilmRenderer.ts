@@ -1,4 +1,5 @@
 import { resolveParams } from 'amazing-glass/core';
+import { paintBackyard } from './Backyard';
 import { MAX_SHAPES, type FilmShape } from './BubblePhysics';
 
 /*
@@ -8,6 +9,9 @@ import { MAX_SHAPES, type FilmShape } from './BubblePhysics';
  * Pavel Dobryakov's live fluid simulation supplies the advected film thickness.
  * This renderer adds soap-film interference, surface tension and clear centers.
  */
+export type Backdrop = 'backyard' | 'black' | 'grid';
+const PAINT = { off: 0, black: 1, grid: 2, backyard: 3 } as const;
+
 const MATERIAL = resolveParams('lens', {
   blur: 0, bezel: 0.6, depth: 2.4, dispersion: 0.4, maxBezel: 60, rimWidth: 2.4,
 });
@@ -21,8 +25,10 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D fluid;
 uniform sampler2D backdrop;
+uniform sampler2D scene;
 uniform bool refractBackground;
-uniform bool paintBackground;
+uniform int paintBackground;
+uniform float lit;
 uniform vec2 size;
 uniform vec4 fluidBounds;
 uniform float pixelRatio;
@@ -95,7 +101,9 @@ vec3 readFluid(vec2 p) {
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * pixelRatio - gl_FragCoord.y) / pixelRatio;
-  if (paintBackground) {
+  if (paintBackground == 1) { outColor = vec4(0., 0., 0., 1.); return; }
+  if (paintBackground == 3) { outColor = vec4(texture(scene, vec2(p.x, size.y - p.y) / size).rgb, 1.); return; }
+  if (paintBackground == 2) {
     float tile = mod(floor(p.x / 48.) + floor(p.y / 48.), 2.);
     outColor = vec4(mix(vec3(41.,59.,72.), vec3(131.,148.,156.), tile) / 255., 1.);
     return;
@@ -158,10 +166,19 @@ void main() {
   color += vec3(.62,.85,.96) * arc * .12;
   float cover = 1. - smoothstep(-.7 / pixelRatio, .7 / pixelRatio, coverageDistance);
   vec3 reflected = clamp(color, 0., 1.);
+  // In front of a lit scene the middle of the film thins out, so the yard bends through it.
+  float body = smoothstep(.12, .8, fresnel + neck + rim);
+  reflected *= mix(1., mix(.3, 1., body), lit);
   // Preserve the approved reflections on black while transmitting the real backdrop.
   // This is premultiplied alpha: no black paint or color-key transparency.
   float reflectance = max(reflected.r, max(reflected.g, reflected.b));
-  float alpha = mix(1., max(.055, reflectance), transparency);
+  float alpha = mix(1., max(mix(.055, .015, lit), reflectance), mix(transparency, pow(transparency, .25), lit));
+  if (lit > 0.) {
+    // The back wall of a bubble is a curved mirror: it shows the scene small and upside down.
+    vec2 mirror = clamp((center - local * radius * 3.2) / size, vec2(.002), vec2(.998));
+    vec3 environment = texture(scene, vec2(mirror.x, 1. - mirror.y)).rgb;
+    reflected += environment * environment * (.10 + fresnel * .5) * (1. - neck) * lit;
+  }
   if (refractBackground) {
     // Sample the actual scene behind this depth plane, including farther bubbles.
     // Keep the lens displacement continuous through merged necks and opening tears.
@@ -184,6 +201,8 @@ export class SoapFilmRenderer {
   private buffer!: WebGLBuffer;
   private backdropTexture!: WebGLTexture;
   private texture!: WebGLTexture;
+  private sceneTexture!: WebGLTexture;
+  private sceneSize = '';
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
   private shapes = new Float32Array(MAX_SHAPES * 4);
   private tears = new Float32Array(MAX_SHAPES * 4);
@@ -227,7 +246,7 @@ export class SoapFilmRenderer {
     const position = gl.getAttribLocation(this.program, 'position');
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    for (const name of ['backdrop','refractBackground','paintBackground','fluid','fluidBounds','size','pixelRatio','time','count','shapes','motion','tears','optics','rimWidth','transparency','lightBending','layerOpacity']) {
+    for (const name of ['backdrop','scene','lit','refractBackground','paintBackground','fluid','fluidBounds','size','pixelRatio','time','count','shapes','motion','tears','optics','rimWidth','transparency','lightBending','layerOpacity']) {
       this.uniforms[name] = gl.getUniformLocation(this.program, name);
     }
     this.texture = gl.createTexture()!;
@@ -244,11 +263,20 @@ export class SoapFilmRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    gl.activeTexture(gl.TEXTURE2);
+    this.sceneTexture = gl.createTexture()!;
+    this.sceneSize = '';
+    gl.bindTexture(gl.TEXTURE_2D, this.sceneTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   }
 
-  draw(source: HTMLCanvasElement, shapes: FilmShape[], time: number, width: number, height: number, transparency = 0.8, background = 'black', lightBending = 1, fluidBounds = { x: 0, y: 0, width, height }) {
+  /** With no backdrop the film is drawn see-through, over whatever the page shows. */
+  draw(source: HTMLCanvasElement, shapes: FilmShape[], time: number, width: number, height: number, transparency = 0.8, background: Backdrop | null = null, lightBending = 1, fluidBounds = { x: 0, y: 0, width, height }) {
     if (this.lost || !source.width || !source.height) return;
     const gl = this.gl;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1800000 / (width * height)));
@@ -258,7 +286,7 @@ export class SoapFilmRenderer {
     }
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!shapes.length && background === 'black') return;
+    if (!shapes.length && !background) return;
     gl.useProgram(this.program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -266,8 +294,10 @@ export class SoapFilmRenderer {
     const u = this.uniforms;
     gl.uniform1i(u.fluid, 0);
     gl.uniform1i(u.backdrop, 1);
-    gl.uniform1i(u.refractBackground, background === 'grid' ? 1 : 0);
-    gl.uniform1i(u.paintBackground, 0);
+    gl.uniform1i(u.scene, 2);
+    gl.uniform1f(u.lit, background === 'backyard' ? 1 : 0);
+    gl.uniform1i(u.refractBackground, background ? 1 : 0);
+    gl.uniform1i(u.paintBackground, PAINT.off);
     gl.uniform2f(u.size, width, height);
     gl.uniform4f(u.fluidBounds, fluidBounds.x, fluidBounds.y, fluidBounds.width, fluidBounds.height);
     gl.uniform1f(u.pixelRatio, dpr); gl.uniform1f(u.time, time);
@@ -277,10 +307,16 @@ export class SoapFilmRenderer {
     gl.uniform1f(u.transparency, Math.max(0, Math.min(1, transparency)));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (background === 'grid') {
-      gl.uniform1i(u.paintBackground, 1);
+    if (background) {
+      if (background === 'backyard' && this.sceneSize !== `${w}x${h}`) {
+        this.sceneSize = `${w}x${h}`;
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, this.sceneTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintBackyard(width, height, dpr));
+      }
+      gl.uniform1i(u.paintBackground, PAINT[background]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.uniform1i(u.paintBackground, 0);
+      gl.uniform1i(u.paintBackground, PAINT.off);
     }
     // Separate distance fields prevent bubbles on different planes from forming necks.
     // Draw far to near so clear windows also reveal the bubbles behind them.
@@ -297,7 +333,7 @@ export class SoapFilmRenderer {
       gl.uniform1i(u.count, count);
       gl.uniform1f(u.layerOpacity, [0.72, 0.88, 1][layer]);
       gl.uniform4fv(u.tears, this.tears); gl.uniform4fv(u.shapes, this.shapes); gl.uniform4fv(u.motion, this.motion);
-      if (background === 'grid') {
+      if (background) {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, this.backdropTexture);
         gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
@@ -311,6 +347,7 @@ export class SoapFilmRenderer {
     this.canvas.removeEventListener('webglcontextrestored', this.handleRestored);
     this.gl.deleteTexture(this.texture);
     this.gl.deleteTexture(this.backdropTexture);
+    this.gl.deleteTexture(this.sceneTexture);
     this.gl.deleteBuffer(this.buffer);
     this.gl.deleteProgram(this.program);
   }

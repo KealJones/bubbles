@@ -32,6 +32,19 @@ flowchart LR
   Shop -->|supplies, wands, machines| Yard
 ```
 
+## The first few minutes
+
+**Decided**
+- You start with the cheapest thing there is: the little bubble bottle every kid had, with the wand built into the cap. One dip, one blow.
+- At this point it's only about how fast you can dip and blow. Size and how long a bubble lasts don't matter yet.
+- The first ten bubbles are just for fun. Then your friends notice you really love this and give you a better wand that holds five blows per dip.
+- Every early upgrade fixes the thing that's annoying you right now. More blows per dip is the first.
+- Juice helps with that too. A thicker mix gets you more blows out of one dip.
+
+**Leaning**
+- After that: more bubbles per blow, then holding the button instead of clicking.
+- A dish to mix your own juice in is something you unlock.
+
 ## Backyard
 
 **Decided**
@@ -89,7 +102,7 @@ flowchart LR
 **Decided**
 - The shop sells supplies, ingredients, wands and machines.
 - It starts small. New stock has to be unlocked, and the shop grows as the game grows.
-- Gear goes from a basic wand, to a slightly better one, to a crappy bubble gun, to a deluxe one, to a slow bubble machine you upgrade. You can own several machines, and the super extreme deluxe mega ones have to be unlocked.
+- Gear goes from the bottle's own wand, to a slightly better one, to a crappy bubble gun, to a deluxe one, to a slow bubble machine you upgrade. You can own several machines, and the super extreme deluxe mega ones have to be unlocked.
 - A gun lets you hold instead of clicking every time. Machines do it for you.
 - There should be dozens of wands: mini, multi-hole, giant hoop, two sticks and a rope, and plenty that shouldn't exist.
 
@@ -134,6 +147,6 @@ flowchart LR
 
 - The bubble shader, merging, popping, and the dip-and-blow wand all work.
 - The first backyard scene is in, with bubbles that reflect it.
-- The wand and the juice dish need a redraw to match it.
+- The bubble bottle, its wand and the five-blow upgrade from your friends work. Nothing is saved between visits yet.
 - [Bubble juice lab](https://claude.ai/artifact/MuG4SWbwFLZBVndX8kHNZw) (private link) is a playable first draft with 48 ingredients, 60 wands and about 1,300 mixtures. It was drafted with AI, so treat it as a pile to pick from. The favorites get rewritten and drawn properly.
-- Next: redraw the wand and dish, then the smallest loop worth playing, which is basic juice, a tiny shop, one gig and one machine.
+- Next: the smallest loop worth playing, which is basic juice, a tiny shop, one gig and one machine.
